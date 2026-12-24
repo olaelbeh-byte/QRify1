@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QRify – QR Code Generator & Digital Menu Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b1b33;--green:#19c37d;--paper:#f5f8fb;--line:#dde4ee}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font:16px/1.6 "DM Sans",system-ui,sans-serif;background:var(--paper);color:var(--navy)}
+h1,h2,h3,.logo{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.1;margin-bottom:12px}
+h1{font-size:clamp(2.2rem,5vw,4.2rem);letter-spacing:-.02em}
+a{color:inherit;text-decoration:none}
+.nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:14px 6%;background:#fff;border-bottom:1px solid var(--line)}
+.logo{font-size:1.5rem;font-weight:800;margin:0;display:flex;gap:8px;align-items:center}
+.logo i{width:20px;height:20px;border:5px solid var(--green);border-radius:5px}
+nav{display:flex;gap:28px;align-items:center}
+.burger{display:none;background:none;border:0;font-size:1.6rem;color:var(--navy)}
+.btn{display:inline-block;background:var(--green);color:#04150d;border:2px solid var(--green);border-radius:99px;padding:10px 22px;font:700 1rem "DM Sans",sans-serif;cursor:pointer;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:transparent;color:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.page{display:none}.page.active{display:block;animation:in .35s}
+@keyframes in{from{opacity:0}}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:80px 6%;background:var(--navy);color:#fff}
+.hero p{max-width:48ch;margin:12px 0 28px;color:#c4d0e3}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>label{flex:1}
+.art{display:flex;justify-content:center;align-items:center}
+.ticket,.mini{background:#fff;color:var(--navy);border-radius:22px;padding:18px;text-align:center}
+.ticket{rotate:-5deg;z-index:1}.ticket canvas{width:180px;display:block}
+.mini{width:210px;margin-left:-24px;margin-top:100px;text-align:left;rotate:4deg}
+.mini p{display:flex;justify-content:space-between;margin:8px 0 0;color:var(--navy)}
+.block{padding:64px 6%}
+.grid{display:grid;gap:20px;list-style:none}.three{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr}
+article,.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px}
+.steps{counter-reset:s}.steps li{counter-increment:s;border-top:3px solid var(--green);padding-top:16px}
+.steps h3::before{content:counter(s) ". "}
+.feature{background:var(--green);border-radius:28px;padding:36px}.feature .btn{margin-top:20px;background:var(--navy);border-color:var(--navy);color:#fff}
+.feature.dark{background:var(--navy);color:#fff}.feature.dark .btn{background:var(--green);border-color:var(--green);color:#04150d}
+.work{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px;align-items:start}
+label{display:block;font-weight:500;margin:0 0 14px}
+input,textarea,select{display:block;width:100%;margin-top:4px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--navy)}
+input[type=color]{height:46px;padding:4px}input[type=range]{accent-color:var(--green);padding:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.tabs button{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:99px;padding:7px 14px;cursor:pointer;font:inherit}
+.tabs button.on{background:var(--navy);color:#fff}
+.preview{text-align:center;position:sticky;top:90px}canvas{max-width:100%;height:auto}
+#qr{width:320px}#mqr{width:220px;margin-top:16px}
+.phone{background:#fff;border:10px solid var(--navy);border-radius:40px;min-height:560px;padding:28px 20px;width:100%;max-width:380px;justify-self:center;overflow-wrap:anywhere}
+.phone h2{text-align:center}.phone h3{margin-top:22px;border-bottom:3px solid var(--green);padding-bottom:6px}
+.dish{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.dish small{display:block;color:#5b6b84}.dish button{border:0;background:none;color:#c0392b;cursor:pointer}
+.viewing .nav,.viewing footer,.viewing #builder>h1,.viewing #builder .panel,.viewing .dish button{display:none}
+.viewing .work{grid-template-columns:1fr}
+footer{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;padding:36px 6%;background:var(--navy);color:#fff}
+footer div{display:flex;gap:20px;flex-wrap:wrap}
+@media(max-width:820px){
+  .burger{display:block}
+  nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#fff;padding:20px}
+  nav.open{display:flex}
+  .hero,.work,.two,.three{grid-template-columns:1fr}.hero{padding-block:48px}
+  .preview{position:static}.ticket canvas{width:130px}.mini{width:180px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Redesign: green theme and public menu */
+:root{--navy:#0f2e22;--green:#2fbf71;--paper:#f3f8f4;--line:#dbe8df}
+article,.panel{box-shadow:0 12px 32px -20px #0f2e2255}
+.panel+.panel{margin-top:20px}.lead{color:#557064;margin-top:8px}
+.btn{box-shadow:0 8px 18px -10px #146c43}.ghost{box-shadow:none}
+input:focus,textarea:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 4px #2fbf7126;outline:0}
+.row{align-items:flex-end}.row>label{min-width:130px}
+.list{list-style:none;margin-top:8px}.list li{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.list span{flex:1;min-width:0}
+.list button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--navy)}
+#result{text-align:center}#mlink{overflow-wrap:anywhere;text-decoration:underline}
+.phone{padding:0;height:720px;overflow:auto;position:sticky;top:90px}
+.pm{background:#fbfdfb;overflow-wrap:anywhere}
+.cover{position:relative;min-height:260px;display:flex;align-items:flex-end;padding:24px;color:#fff;background:linear-gradient(135deg,#0f2e22,#23875a)}
+.cover .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover:has(.bg)::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#071a12e6)}
+.cover div{position:relative;z-index:1}.brand{width:68px;height:68px;border-radius:50%;object-fit:cover;border:3px solid #fff;margin-bottom:10px}
+.cover h2{text-align:left;font-size:2rem}
+.chips{position:sticky;top:0;z-index:2;display:flex;gap:8px;overflow-x:auto;padding:12px 16px;background:#fbfdfbf2;border-bottom:1px solid var(--line)}
+.chips button{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:99px;padding:8px 18px;font:500 .95rem "DM Sans",sans-serif;cursor:pointer}
+.pm section{padding:24px 16px 0;scroll-margin-top:64px}.phone .pm h3{border:0;margin:0 0 14px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.food{padding:0;overflow:hidden;border-radius:18px}.food>div:last-child{padding:14px 16px}
+.shot{width:100%;aspect-ratio:4/3;object-fit:cover;display:grid;place-items:center;background:#e4f1e8;font-size:2.5rem}
+.food h4{font-size:1.1rem}.food p{color:#557064;font-size:.9rem}.food b{color:#146c43}
+.pf{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin-top:32px;padding:32px 20px;background:var(--navy);color:#fff}
+.empty{padding:48px 20px;text-align:center}
+#public{display:none}.viewing #public{display:block}.viewing main{display:none}
+#public .pm{max-width:1040px;margin:auto;min-height:100vh}#public .cover{min-height:min(46vh,420px)}
+.back{display:block;padding:10px;text-align:center}
+@media(max-width:820px){.phone{position:static;height:640px}}
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="logo" href="#home"><i></i>QRify</a>
+  <button class="burger" id="burger" aria-label="Menu" aria-expanded="false">☰</button>
+  <nav id="links">
+    <a href="#home">Home</a><a href="#generator">QR Generator</a><a href="#builder">Menu Builder</a><a href="#about">About</a>
+    <a class="btn" href="#generator">Get Started</a>
+  </nav>
+</header>
+
+<main>
+<section class="page" id="home">
+  <div class="hero">
+    <div>
+      <h1>Create Your QR Code in Seconds</h1>
+      <p>Generate customized QR codes and build beautiful digital menus with QRify. Simple, fast, and free.</p>
+      <div class="row"><a class="btn" href="#generator">Generate QR Code</a><a class="btn ghost" href="#builder">Create Digital Menu</a></div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div class="ticket"><canvas id="heroQR"></canvas><b>Scan for our menu</b></div>
+      <div class="mini"><b>Green Table</b><p>Flat white <span>70</span></p><p>Halloumi wrap <span>140</span></p><p>Date cake <span>95</span></p></div>
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>Features</h2>
+    <div class="grid three">
+      <article><h3>Five QR types</h3><p>Links, text, email, phone and Wi-Fi.</p></article>
+      <article><h3>Your colours</h3><p>Pick the code colour, background and size, and see it live.</p></article>
+      <article><h3>Stays on your device</h3><p>No account and no server. Your data isn’t uploaded.</p></article>
+    </div>
+  </div>
+  <div class="block">
+    <h2>How it works</h2>
+    <ol class="grid three steps">
+      <li><h3>Choose</h3><p>Pick a QR type or start a menu.</p></li>
+      <li><h3>Customize</h3><p>Fill in the details and check the preview.</p></li>
+      <li><h3>Share</h3><p>Download the PNG and print or send it.</p></li>
+    </ol>
+  </div>
+  <div class="block grid two">
+    <a class="feature" href="#generator"><h2>QR Code Generator</h2><p>Make a branded code and download it as PNG.</p><span class="btn">Open generator</span></a>
+    <a class="feature dark" href="#builder"><h2>Digital Menu Builder</h2><p>List your dishes and get a phone-friendly menu.</p><span class="btn">Build a menu</span></a>
+  </div>
+</section>
+
+<section class="page block" id="generator">
+  <h1>QR Code Generator</h1><p class="lead">Pick a type, fill in the fields, then download your PNG.</p>
+  <div class="work">
+    <div class="panel">
+      <div class="tabs" id="tabs"></div>
+      <div id="fields"></div>
+      <div class="row">
+        <label>Code colour<input type="color" id="fg" value="#0b1b33"></label>
+        <label>Background<input type="color" id="bg" value="#ffffff"></label>
+      </div>
+      <label>Size: <output id="sizeOut">512</output> px<input type="range" id="size" min="256" max="1024" step="64" value="512"></label>
+      <div class="row"><button class="btn" id="generate">Generate</button><button class="btn ghost" id="download" disabled>Download PNG</button></div>
+    </div>
+    <div class="panel preview"><canvas id="qr"></canvas><p id="msg" role="status"></p></div>
+  </div>
+</section>
+
+<section class="page block" id="builder">
+<h1>Menu Builder</h1><p class="lead">Add your details, categories and dishes. The preview updates as you type.</p>
+<div class="work">
+<div>
+<div class="panel"><h2>Restaurant</h2>
+<label>Name<input id="rName" maxlength="40"></label><label>Description<textarea id="about_" rows="2" maxlength="160"></textarea></label>
+<div class="row"><label>Currency<input id="currency" maxlength="5"></label><label>Phone<input id="phone" type="tel"></label></div>
+<div class="row"><label>Address<input id="address"></label><label>Opening hours<input id="hours"></label></div>
+<div class="row"><label>Logo<input type="file" id="logo" accept="image/*"></label><label>Cover photo<input type="file" id="cover" accept="image/*"></label></div></div>
+<div class="panel"><h2>Categories</h2><form id="catForm" class="row"><label>New category<input id="cName" required maxlength="24"></label><button class="btn">Add</button></form><ul id="catList" class="list"></ul></div>
+<div class="panel"><h2>Dishes</h2>
+<form id="itemForm"><label>Dish name<input id="iName" required maxlength="40"></label>
+<div class="row"><label>Price<input id="iPrice" type="number" min="0" step="0.01" required></label><label>Category<select id="iCat"></select></label></div>
+<label>Description<input id="iDesc" maxlength="100"></label><label>Photo<input type="file" id="iImg" accept="image/*"></label>
+<div class="row"><button class="btn" id="saveDish">Add dish</button><button class="btn ghost" type="reset">Clear</button></div></form><ul id="dishList" class="list"></ul></div>
+<div class="panel"><h2>Publish and share</h2>
+<p>1. Download menu.json. 2. Upload it next to index.html on your host. 3. Create the QR.</p>
+<div class="row"><button class="btn ghost" id="exportMenu">Download menu.json</button><a class="btn ghost" href="#preview">Full preview</a><button class="btn" id="menuQR">Create menu QR</button></div>
+<p id="mmsg" role="status"></p>
+<div id="result" hidden><canvas id="mqr"></canvas><p><a id="mlink" target="_blank" rel="noopener"></a></p>
+<div class="row"><button class="btn" id="mdl">Download menu QR</button><button class="btn ghost" id="share">Share link</button></div></div></div>
+</div>
+<div class="phone"><div id="menuView"></div></div>
+</div></section>
+
+<section class="page block" id="about">
+  <h1>About QRify</h1>
+  <p>QRify helps small businesses and anyone else turn links and menus into scannable codes. It runs entirely in your browser with HTML, CSS and JavaScript.</p>
+</section>
+</main>
+<div id="public"></div>
+
+<footer><a class="logo" href="#home"><i></i>QRify</a><div><a href="#generator">QR Generator</a><a href="#builder">Menu Builder</a><a href="#about">About</a></div><small>© 2026 QRify</small></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+// Shared QR helpers
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+
+// Returns a full http(s) URL, or throws an Error with a message for the user.
+function normalizeURL(input) {
+  let value = String(input || '').trim();
+  if (!value) throw new Error('Enter a website address.');
+  if (/\s/.test(value)) throw new Error('A web address can’t contain spaces.');
+  if (!/^[a-z][a-z\d+.-]*:\/\//i.test(value)) value = 'https://' + value;
+  let url;
+  try { url = new URL(value); } catch { throw new Error('That web address is not valid.'); }
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only http:// and https:// addresses can be used.');
+  if (url.username || url.password) throw new Error('That web address is not valid.');
+  if (isLoopback(url.hostname)) throw new Error('localhost only works on this computer. A phone can’t open it.');
+  if (!url.hostname.includes('.')) throw new Error('Enter a complete address, such as example.com.');
+  return url.href;
+}
+
+const isLoopback = host => /^(localhost|.*\.localhost|127\..*|0\.0\.0\.0|\[::1?\])$/i.test(host);
+const isLocalNetwork = host => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)|\.local$/i.test(host);
+
+function drawQR(canvas, text, { size = 512, fg = '#0b1b33', bg = '#ffffff' } = {}) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make(); // throws if the content is too long
+  const count = qr.getModuleCount(), quiet = 4;
+  const cell = Math.floor(size / (count + quiet * 2));
+  const offset = Math.floor((size - cell * count) / 2);
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = fg;
+  for (let r = 0; r < count; r++)
+    for (let c = 0; c < count; c++)
+      if (qr.isDark(r, c)) ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+}
+
+function downloadCanvas(canvas, name) {
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = name;
+  a.click();
+}
+
+// Digital menu builder
+const $ = id => document.getElementById(id);
+const STORE = 'qrify-menu';
+let menu = { name: '', currency: 'EGP', items: [] };
+
+const escapeHTML = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// URL-safe Base64, so scanners and chat apps don't break the link
+const encodeMenu = m => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(m))))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const decodeMenu = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+
+const img = (src, cls, alt = '') => src ? `<img class="${cls}" src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" loading="lazy">` : '';
+let editing = null;
+
+// Older saved menus have no category list, so build it from the dishes
+function upgrade(m) {
+  m.items = (m.items || []).map(d => ({ ...d, cat: d.cat || 'Menu' }));
+  m.cats = [...new Set([...(m.cats || []), ...m.items.map(d => d.cat)])];
+  m.currency ??= 'EGP';
+  return m;
+}
+
+function menuHTML(m) {
+  const cats = m.cats.filter(c => m.items.some(d => d.cat === c));
+  return `<div class="pm"><header class="cover">${img(m.cover, 'bg')}<div>${img(m.logo, 'brand', 'Logo')}<h2>${escapeHTML(m.name || 'Your restaurant')}</h2><p>${escapeHTML(m.about || '')}</p></div></header>
+  <nav class="chips">${cats.map((c, i) => `<button data-go="${i}">${escapeHTML(c)}</button>`).join('')}</nav>
+  ${cats.map((c, i) => `<section data-sec="${i}"><h3>${escapeHTML(c)}</h3><div class="cards">${m.items.filter(d => d.cat === c).map(d =>
+    `<article class="food">${img(d.img, 'shot', d.name) || '<div class="shot">🍽️</div>'}<div><h4>${escapeHTML(d.name)}</h4><p>${escapeHTML(d.desc || '')}</p><b>${escapeHTML(d.price)} ${escapeHTML(m.currency)}</b></div></article>`).join('')}</div></section>`).join('') || '<p class="empty">Dishes will appear here.</p>'}
+  <footer class="pf"><b>${escapeHTML(m.name || '')}</b>${[m.address, m.hours, m.phone].filter(Boolean).map(v => `<span>${escapeHTML(v)}</span>`).join('')}</footer></div>`;
+}
+
+function renderMenu() {
+  $('menuView').innerHTML = menuHTML(menu);
+  $('iCat').innerHTML = menu.cats.map(c => `<option>${escapeHTML(c)}</option>`).join('') || '<option>Menu</option>';
+  const row = (label, kind, i) => `<li><span>${escapeHTML(label)}</span><button type="button" data-edit="${kind}" data-i="${i}">Edit</button><button type="button" data-del="${kind}" data-i="${i}">Delete</button></li>`;
+  $('catList').innerHTML = menu.cats.map((c, i) => row(c, 'cat', i)).join('');
+  $('dishList').innerHTML = menu.items.map((d, i) => row(`${d.name} · ${d.price} ${menu.currency}`, 'dish', i)).join('');
+}
+
+function saveMenu() {
+  $('result').hidden = true; // old QR may be out of date
+  $('mmsg').textContent = '';
+  try { localStorage.setItem(STORE, JSON.stringify(menu)); }
+  catch { $('mmsg').textContent = 'Browser storage is full. Use fewer or smaller photos, or this change will be lost on reload.'; }
+  renderMenu();
+}
+
+// Shrink photos so they fit in browser storage
+async function readImage(file, max = 800) {
+  if (!file) return '';
+  const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = bmp.width * k; c.height = bmp.height * k;
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', .75);
+}
+
+function resetDish() { editing = null; $('saveDish').textContent = 'Add dish'; }
+
+async function createMenuQR() {
+  const fail = message => { $('result').hidden = true; $('mmsg').textContent = message; };
+  if (!menu.items.length) return fail('Add at least one dish first.');
+  if (!['http:', 'https:'].includes(location.protocol) || isLoopback(location.hostname))
+    return fail('This page only exists on your computer. Publish the site, open the public address, then create the menu QR there.');
+  const base = location.origin + location.pathname;
+  let published = null;
+  try { const r = await fetch(new URL('menu.json', base), { cache: 'no-store' }); if (r.ok) published = await r.json(); } catch {}
+  // With menu.json the link never changes. Without it, the text travels inside the link (no photos).
+  const link = published ? `${base}#live` : `${base}#menu=${encodeMenu({ ...menu, logo: '', cover: '', items: menu.items.map(({ img, ...d }) => d) })}`;
+  try { drawQR($('mqr'), link, { size: 1024, fg: '#0f2e22' }); }
+  catch { return fail('The menu is too long for a QR code. Upload menu.json and try again.'); }
+  $('result').hidden = false;
+  $('mlink').href = link;
+  $('mlink').textContent = published ? link : 'Open the text-only menu';
+  $('mmsg').textContent = !published ? 'menu.json was not found, so this code holds a text-only menu without photos.'
+    : JSON.stringify(upgrade(published)) === JSON.stringify(menu) ? 'Published menu is up to date.'
+    : 'The published menu.json is older than your edits. Download it again and re-upload. The QR stays the same.';
+  if (isLocalNetwork(location.hostname)) $('mmsg').textContent += ' This address only works on your Wi-Fi.';
+}
+
+function initMenu() {
+  try { menu = JSON.parse(localStorage.getItem(STORE)) || menu; } catch {}
+  upgrade(menu);
+  for (const [id, key] of [['rName', 'name'], ['about_', 'about'], ['currency', 'currency'], ['phone', 'phone'], ['address', 'address'], ['hours', 'hours']]) {
+    $(id).value = menu[key] || '';
+    $(id).oninput = e => { menu[key] = e.target.value; saveMenu(); };
+  }
+  for (const key of ['logo', 'cover'])
+    $(key).onchange = async e => {
+      try { menu[key] = await readImage(e.target.files[0], key === 'logo' ? 240 : 1200); saveMenu(); }
+      catch { $('mmsg').textContent = 'That image could not be read. Try a JPG or PNG.'; }
+    };
+  $('catForm').onsubmit = e => {
+    e.preventDefault();
+    const c = $('cName').value.trim();
+    if (c && !menu.cats.includes(c)) menu.cats.push(c);
+    e.target.reset(); saveMenu();
+  };
+  $('itemForm').onsubmit = async e => {
+    e.preventDefault();
+    let photo = '';
+    try { photo = await readImage($('iImg').files[0]); } catch { return $('mmsg').textContent = 'That image could not be read. Try a JPG or PNG.'; }
+    const dish = { name: $('iName').value.trim(), price: $('iPrice').value, cat: $('iCat').value, desc: $('iDesc').value.trim(), img: photo || editing?.img || '' };
+    if (!menu.cats.includes(dish.cat)) menu.cats.push(dish.cat);
+    const at = menu.items.indexOf(editing);
+    at < 0 ? menu.items.push(dish) : menu.items[at] = dish;
+    e.target.reset(); saveMenu();
+  };
+  $('itemForm').onreset = resetDish;
+  const manage = e => {
+    const { edit, del, i } = e.target.dataset;
+    if (del === 'dish' && confirm('Delete this dish?')) menu.items.splice(i, 1);
+    else if (del === 'cat' && confirm('Delete this category and its dishes?')) {
+      const [c] = menu.cats.splice(i, 1);
+      menu.items = menu.items.filter(d => d.cat !== c);
+    } else if (edit === 'cat') {
+      const old = menu.cats[i], name = prompt('Category name', old)?.trim();
+      if (!name || menu.cats.includes(name)) return;
+      menu.cats[i] = name;
+      menu.items.forEach(d => { if (d.cat === old) d.cat = name; });
+    } else if (edit === 'dish') {
+      editing = menu.items[i];
+      $('iName').value = editing.name; $('iPrice').value = editing.price; $('iCat').value = editing.cat; $('iDesc').value = editing.desc || '';
+      $('saveDish').textContent = 'Save dish';
+      return $('iName').focus();
+    } else return;
+    resetDish(); $('itemForm').reset(); saveMenu();
+  };
+  $('catList').onclick = $('dishList').onclick = manage;
+  document.addEventListener('click', e => {
+    const go = e.target.dataset?.go;
+    if (go !== undefined) e.target.closest('.pm').querySelector(`[data-sec="${go}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('exportMenu').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(menu)], { type: 'application/json' }));
+    a.download = 'menu.json'; a.click();
+  };
+  $('menuQR').onclick = createMenuQR;
+  $('mdl').onclick = () => downloadCanvas($('mqr'), 'qrify-menu.png');
+  $('share').onclick = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: menu.name, url: $('mlink').href });
+      else { await navigator.clipboard.writeText($('mlink').href); $('mmsg').textContent = 'Link copied.'; }
+    } catch {}
+  };
+  renderMenu();
+}
+
+// Navigation and QR generator
+const TYPES = {
+  url:   { label: 'Website URL', fields: [['url', 'Website address', 'url', 'https://example.com']], build: v => v.url && normalizeURL(v.url) },
+  text:  { label: 'Plain Text', fields: [['text', 'Your text', 'textarea']], build: v => v.text },
+  email: { label: 'Email', fields: [['to', 'Email address', 'email'], ['subject', 'Subject'], ['body', 'Message', 'textarea']],
+           build: v => v.to && `mailto:${v.to}?subject=${encodeURIComponent(v.subject)}&body=${encodeURIComponent(v.body)}` },
+  phone: { label: 'Phone Number', fields: [['tel', 'Phone number', 'tel', '+1 555 123 4567']], build: v => v.tel && `tel:${v.tel.replace(/[^\d+]/g, '')}` },
+  wifi:  { label: 'Wi-Fi', fields: [['ssid', 'Network name'], ['pass', 'Password (empty if open)'], ['sec', 'Security', 'select']],
+           build: v => { const esc = s => s.replace(/([\\;,:"])/g, '\\$1'); const sec = v.pass ? v.sec : 'nopass';
+             return v.ssid && `WIFI:T:${sec};S:${esc(v.ssid)};P:${esc(v.pass)};;`; } }
+};
+let type = 'url';
+
+function showFields() {
+  $('tabs').innerHTML = Object.entries(TYPES).map(([k, t]) => `<button data-type="${k}" class="${k === type ? 'on' : ''}">${t.label}</button>`).join('');
+  $('fields').innerHTML = TYPES[type].fields.map(([id, label, kind = 'text', hint = '']) => {
+    const attrs = `id="f-${id}" name="${id}" placeholder="${hint}"`;
+    const input = kind === 'textarea' ? `<textarea ${attrs} rows="3"></textarea>`
+      : kind === 'select' ? `<select ${attrs}><option value="WPA">WPA/WPA2</option><option value="WEP">WEP</option></select>`
+      : `<input type="${kind}" ${attrs}>`;
+    return `<label>${label}${input}</label>`;
+  }).join('');
+}
+
+function generate() {
+  const values = Object.fromEntries([...$('fields').querySelectorAll('[name]')].map(el => [el.name, el.value.trim()]));
+  const fail = message => { $('qr').hidden = true; $('download').disabled = true; $('msg').textContent = message; };
+  $('sizeOut').textContent = $('size').value;
+  let text;
+  try { text = TYPES[type].build(values); } catch (error) { return fail(error.message); }
+  if (!text) return fail('Fill in the fields to see your QR code.');
+  try {
+    drawQR($('qr'), text, { size: +$('size').value, fg: $('fg').value, bg: $('bg').value });
+    $('qr').hidden = false;
+    $('download').disabled = false;
+    $('msg').textContent = type === 'url' ? `Opens: ${text}` : 'Test the code with your phone before printing.';
+  } catch { fail('That content is too long. Shorten it and try again.'); }
+}
+
+async function route() {
+  const hash = location.hash.slice(1);
+  const isMenu = hash === 'live' || hash === 'preview' || hash.startsWith('menu=');
+  document.body.classList.toggle('viewing', isMenu);
+  if (isMenu) {
+    try {
+      let data = menu;
+      if (hash === 'live') { const r = await fetch('menu.json', { cache: 'no-store' }); if (!r.ok) throw 0; data = await r.json(); }
+      else if (hash !== 'preview') data = decodeMenu(hash.slice(5));
+      $('public').innerHTML = (hash === 'preview' ? '<a class="back" href="#builder">Back to builder</a>' : '') + menuHTML(upgrade(data));
+    } catch { $('public').innerHTML = '<p class="empty">This menu couldn’t be loaded. Ask the restaurant for a new link.</p>'; }
+  }
+  const id = ['generator', 'builder', 'about'].includes(hash) ? hash : 'home';
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === id));
+  $('links').classList.remove('open');
+  $('burger').setAttribute('aria-expanded', 'false');
+  scrollTo(0, 0);
+}
+
+$('tabs').onclick = e => { if (e.target.dataset.type) { type = e.target.dataset.type; showFields(); generate(); } };
+['fields', 'fg', 'bg', 'size'].forEach(id => $(id).addEventListener('input', generate));
+$('generate').onclick = generate;
+$('download').onclick = () => downloadCanvas($('qr'), 'qrify-code.png');
+$('burger').onclick = () => $('burger').setAttribute('aria-expanded', $('links').classList.toggle('open'));
+
+initMenu();
+showFields();
+generate();
+drawQR($('heroQR'), 'QRify', { size: 360 });
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
